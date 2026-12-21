@@ -981,9 +981,10 @@ body {
   background: white;
   border-radius: 24px;
   width: 100%;
-  max-width: 480px;
+  max-width: 500px;
   max-height: 90vh;
   overflow-y: auto;
+  overflow-x: hidden;
   position: relative;
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
   animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1100,7 +1101,7 @@ body {
 
 .auth-form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -1108,6 +1109,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-width: 0;
 }
 
 .auth-form-label {
@@ -1117,6 +1119,9 @@ body {
 }
 
 .auth-form-input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 12px 14px;
   border: 1.5px solid #e2e8f0;
   border-radius: 10px;
@@ -1124,6 +1129,37 @@ body {
   font-family: inherit;
   transition: all 0.2s;
   background: white;
+}
+
+.auth-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.auth-password-wrap .auth-form-input {
+  padding-right: 42px;
+}
+
+.auth-password-toggle {
+  position: absolute;
+  right: 10px;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.auth-password-toggle:hover {
+  color: #4f46e5;
+  background: #f1f5f9;
 }
 
 .auth-form-input:focus {
@@ -1137,6 +1173,9 @@ body {
 }
 
 .auth-form-select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 12px 14px;
   border: 1.5px solid #e2e8f0;
   border-radius: 10px;

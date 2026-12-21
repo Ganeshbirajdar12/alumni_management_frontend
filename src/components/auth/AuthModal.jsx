@@ -3,9 +3,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import { login, register, clearError } from '../../store/slices/authSlice';
 import toast from 'react-hot-toast';
 import { Link, useNavigate } from 'react-router-dom';
+import { FiEye, FiEyeOff } from 'react-icons/fi';
 
 const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
   const [mode, setMode] = useState(initialMode);
+  const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -231,19 +233,29 @@ const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
 
             <div className="auth-form-group">
               <label className="auth-form-label" htmlFor="auth-password">Password</label>
-              <input
-                id="auth-password"
-                className="auth-form-input"
-                type="password"
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-                placeholder={mode === 'register' ? 'Min 8 chars, upper, lower, number, symbol' : 'Enter your password'}
-                minLength={mode === 'register' ? 8 : undefined}
-                required
-              />
+              <div className="auth-password-wrap">
+                <input
+                  id="auth-password"
+                  className="auth-form-input"
+                  type={showPassword ? 'text' : 'password'}
+                  name="password"
+                  value={formData.password}
+                  onChange={handleChange}
+                  placeholder={mode === 'register' ? 'Min 8 chars, upper, lower, number, symbol' : 'Enter your password'}
+                  minLength={mode === 'register' ? 8 : undefined}
+                  required
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <FiEyeOff size={17} /> : <FiEye size={17} />}
+                </button>
+              </div>
               {mode === 'register' && (
-                <span style={{ fontSize: '11px', color: '#64748b' }}>
+                <span style={{ fontSize: '11.5px', color: '#64748b' }}>
                   Use 8+ chars with uppercase, lowercase, a digit, and a symbol (@#$%^&+=!*).
                 </span>
               )}

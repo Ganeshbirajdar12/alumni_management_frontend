@@ -1,12 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { requestPromotionOtp, verifyPromotionOtp, clearError } from '../../store/slices/profileSlice';
+import {
+  requestPromotionOtp,
+  resendPromotionOtp,
+  verifyPromotionOtp,
+  fetchPromotionStatus,
+  clearError,
+} from '../../store/slices/profileSlice';
 import toast from 'react-hot-toast';
 
-const PromotionModal = ({ onClose, onSuccess }) => {
-  const [step, setStep] = useState(1); // 1 = send OTP, 2 = verify OTP
+const PromotionModal = ({ initialStep = 1, onClose, onSuccess }) => {
+  const [step, setStep] = useState(initialStep); // 1 = send OTP, 2 = verify OTP
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
-  const [resendTimer, setResendTimer] = useState(0);
+  const [resendTimer, setResendTimer] = useState(initialStep === 2 ? 30 : 0);
 
   const dispatch = useDispatch();
   const { isRequestingOtp, isVerifyingOtp, error } = useSelector((state) => state.profile);
@@ -30,6 +36,7 @@ const PromotionModal = ({ onClose, onSuccess }) => {
     const result = await dispatch(requestPromotionOtp());
     if (!result.error) {
       toast.success('OTP sent to your email!');
+      dispatch(fetchPromotionStatus());
       setStep(2);
       setResendTimer(60); // 60 seconds cooldown
     }
@@ -71,7 +78,7 @@ const PromotionModal = ({ onClose, onSuccess }) => {
 
   const handleResend = async () => {
     if (resendTimer > 0) return;
-    const result = await dispatch(requestPromotionOtp());
+    const result = await dispatch(resendPromotionOtp());
     if (!result.error) {
       toast.success('New OTP sent!');
       setResendTimer(60);

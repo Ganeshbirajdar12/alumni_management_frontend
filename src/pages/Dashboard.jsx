@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { fetchProfile, fetchPromotionStatus } from '../store/slices/profileSlice';
@@ -8,24 +8,28 @@ import ProfileCard from '../components/dashboard/ProfileCard';
 import PromotionCard from '../components/dashboard/PromotionCard';
 import QuickActions from '../components/dashboard/QuickActions';
 import RecentActivity from '../components/dashboard/RecentActivity';
+import LoadingSpinner from '../components/common/LoadingSpinner';
 import EventCard from './events/EventCard';
 import toast from 'react-hot-toast';
 
 const Dashboard = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { profile, promotionStatus, isLoading } = useSelector((state) => state.profile);
+  const { profile, promotionStatus, isLoading, error } = useSelector((state) => state.profile);
   const { myRsvps, myOrganized } = useSelector((state) => state.event);
   const { user } = useSelector((state) => state.auth);
 
-  const isAlumni = user?.user?.role === 'ROLE_ALUMNI';
+  const canOrganize =
+    user?.user?.role === 'ROLE_ALUMNI' ||
+    user?.user?.role === 'ROLE_ADMIN' ||
+    user?.user?.role === 'ROLE_SUPER_ADMIN';
 
   useEffect(() => {
     dispatch(fetchProfile());
     dispatch(fetchPromotionStatus());
     dispatch(fetchMyRsvps());
-    if (isAlumni) dispatch(fetchMyOrganized());
-  }, [dispatch, isAlumni]);
+    if (canOrganize) dispatch(fetchMyOrganized());
+  }, [dispatch, canOrganize]);
 
   const handleLogout = () => {
     dispatch(logout());
@@ -33,27 +37,34 @@ const Dashboard = () => {
     navigate('/');
   };
 
-  if (isLoading || !profile) {
-    return <div style={styles.loading}>Loading dashboard...</div>;
+  if (isLoading) {
+    return <LoadingSpinner message="Loading dashboard..." />;
   }
 
-  // Upcoming events the user is attending (limit to 3)
+  if (!profile) {
+    return (
+      <div style={styles.errorState}>
+        <p style={styles.errorText}>{error || 'Could not load your dashboard profile.'}</p>
+        <button style={styles.browseBtn} onClick={() => dispatch(fetchProfile())}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+
   const upcomingEvents = myRsvps
     .filter((e) => new Date(e.eventDate) > new Date())
     .sort((a, b) => new Date(a.eventDate) - new Date(b.eventDate))
     .slice(0, 3);
 
+  const recentOrganized = myOrganized.slice(0, 3);
+
   return (
     <div style={styles.container}>
-      {/* Header */}
       <div style={styles.header}>
         <div>
-          <h1 style={styles.welcome}>
-            Welcome back, {profile.firstName}! 👋
-          </h1>
-          <p style={styles.subtitle}>
-            Here's what's happening with your account
-          </p>
+          <h1 style={styles.welcome}>Welcome back, {profile.firstName}! 👋</h1>
+          <p style={styles.subtitle}>Here's what's happening with your account</p>
         </div>
         <div style={styles.headerActions}>
           <button style={styles.browseBtn} onClick={() => navigate('/events')}>
@@ -65,14 +76,12 @@ const Dashboard = () => {
         </div>
       </div>
 
-      {/* Row 1: Profile + Promotion */}
       <div className="dashboard-row">
         <ProfileCard profile={profile} />
         <PromotionCard profile={profile} promotionStatus={promotionStatus} />
       </div>
 
-      {/* Row 2: Upcoming Events (if any) */}
-      {upcomingEvents.length > 0 && (
+      {upcomingEvents.length > 0 ? (
         <div style={styles.section}>
           <div style={styles.sectionHeader}>
             <h2 style={styles.sectionTitle}>📅 Your Upcoming Events</h2>
@@ -86,17 +95,12 @@ const Dashboard = () => {
             ))}
           </div>
         </div>
-      )}
-
-      {/* Empty events state */}
-      {upcomingEvents.length === 0 && (
+      ) : (
         <div style={styles.emptyEvents}>
           <div style={styles.emptyIcon}>🎟️</div>
           <div style={styles.emptyContent}>
             <h3 style={styles.emptyTitle}>No upcoming events</h3>
-            <p style={styles.emptyText}>
-              Browse and RSVP to events to see them here.
-            </p>
+            <p style={styles.emptyText}>Browse and RSVP to events to see them here.</p>
           </div>
           <button style={styles.emptyBtn} onClick={() => navigate('/events')}>
             Browse Events
@@ -104,21 +108,32 @@ const Dashboard = () => {
         </div>
       )}
 
-      {/* Row 3: Quick Actions + Recent Activity */}
+      {canOrganize && recentOrganized.length > 0 && (
+        <div style={styles.section}>
+          <div style={styles.sectionHeader}>
+            <h2 style={styles.sectionTitle}>🎯 Events You Organized</h2>
+            <button style={styles.viewAllBtn} onClick={() => navigate('/my-events')}>
+              Manage →
+            </button>
+          </div>
+          <div style={styles.eventsGrid}>
+            {recentOrganized.map((e) => (
+              <EventCard key={e.id} event={e} />
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="dashboard-row">
         <QuickActions />
-        <RecentActivity profile={profile} />
+        <RecentActivity />
       </div>
     </div>
   );
 };
 
 const styles = {
-  container: {
-    maxWidth: '1200px',
-    margin: '40px auto',
-    padding: '0 24px',
-  },
+  container: { maxWidth: '1200px', margin: '40px auto', padding: '0 24px' },
   header: {
     display: 'flex',
     justifyContent: 'space-between',
@@ -134,16 +149,8 @@ const styles = {
     margin: '0 0 6px 0',
     letterSpacing: '-0.5px',
   },
-  subtitle: {
-    fontSize: '15px',
-    color: '#64748b',
-    margin: 0,
-  },
-  headerActions: {
-    display: 'flex',
-    gap: '10px',
-    flexWrap: 'wrap',
-  },
+  subtitle: { fontSize: '15px', color: '#64748b', margin: 0 },
+  headerActions: { display: 'flex', gap: '10px', flexWrap: 'wrap' },
   browseBtn: {
     padding: '11px 22px',
     background: 'linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%)',
@@ -168,21 +175,14 @@ const styles = {
     fontFamily: 'inherit',
     whiteSpace: 'nowrap',
   },
-  section: {
-    marginBottom: '24px',
-  },
+  section: { marginBottom: '24px' },
   sectionHeader: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: '16px',
   },
-  sectionTitle: {
-    fontSize: '18px',
-    fontWeight: '700',
-    color: '#1e293b',
-    margin: 0,
-  },
+  sectionTitle: { fontSize: '18px', fontWeight: '700', color: '#1e293b', margin: 0 },
   viewAllBtn: {
     background: 'none',
     border: 'none',
@@ -210,17 +210,8 @@ const styles = {
   },
   emptyIcon: { fontSize: '40px' },
   emptyContent: { flex: 1 },
-  emptyTitle: {
-    fontSize: '16px',
-    fontWeight: '700',
-    color: '#1e293b',
-    margin: '0 0 4px 0',
-  },
-  emptyText: {
-    fontSize: '13px',
-    color: '#64748b',
-    margin: 0,
-  },
+  emptyTitle: { fontSize: '16px', fontWeight: '700', color: '#1e293b', margin: '0 0 4px 0' },
+  emptyText: { fontSize: '13px', color: '#64748b', margin: 0 },
   emptyBtn: {
     padding: '10px 20px',
     background: '#4f46e5',
@@ -232,12 +223,8 @@ const styles = {
     cursor: 'pointer',
     fontFamily: 'inherit',
   },
-  loading: {
-    textAlign: 'center',
-    padding: '100px 20px',
-    fontSize: '16px',
-    color: '#64748b',
-  },
+  errorState: { textAlign: 'center', padding: '100px 20px' },
+  errorText: { color: '#ef4444', marginBottom: '16px', fontSize: '15px' },
 };
 
 export default Dashboard;

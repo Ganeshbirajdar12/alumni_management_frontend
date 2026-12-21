@@ -1275,6 +1275,35 @@ body {
 }
 
 @media (max-width: 768px) {
+  .navbar-container {
+    padding: 0 14px;
+    gap: 8px;
+  }
+
+  .navbar-logo {
+    font-size: 18px;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .navbar-logo-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+  }
+
+  .navbar-buttons {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-login,
+  .btn-signup {
+    padding: 8px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
   .navbar-links {
     display: none;
   }

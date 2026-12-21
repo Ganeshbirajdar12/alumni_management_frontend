@@ -258,14 +258,26 @@ const eventSlice = createSlice({
       })
 
       // Update
+      .addCase(updateEvent.pending, (state) => {
+        state.isSubmitting = true;
+        state.error = null;
+      })
       .addCase(updateEvent.fulfilled, (state, action) => {
+        state.isSubmitting = false;
         state.currentEvent = action.payload;
+      })
+      .addCase(updateEvent.rejected, (state, action) => {
+        state.isSubmitting = false;
+        state.error = action.payload;
       })
 
       // Delete
       .addCase(deleteEvent.fulfilled, (state, action) => {
         state.events = state.events.filter((e) => e.id !== action.payload);
         state.myOrganized = state.myOrganized.filter((e) => e.id !== action.payload);
+      })
+      .addCase(deleteEvent.rejected, (state, action) => {
+        state.error = action.payload;
       })
 
       // RSVP
@@ -274,19 +286,39 @@ const eventSlice = createSlice({
           state.currentEvent.userRegistered = true;
           state.currentEvent.userStatus = 'REGISTERED';
           state.currentEvent.registeredCount += 1;
+          if (
+            state.currentEvent.maxParticipants &&
+            state.currentEvent.registeredCount >= state.currentEvent.maxParticipants
+          ) {
+            state.currentEvent.isFull = true;
+            state.currentEvent.registrationOpen = false;
+          }
         }
+      })
+      .addCase(rsvpEvent.rejected, (state, action) => {
+        state.error = action.payload;
       })
       .addCase(cancelRsvp.fulfilled, (state) => {
         if (state.currentEvent) {
           state.currentEvent.userRegistered = false;
           state.currentEvent.userStatus = 'CANCELLED';
-          state.currentEvent.registeredCount -= 1;
+          state.currentEvent.registeredCount = Math.max(
+            0,
+            state.currentEvent.registeredCount - 1
+          );
+          state.currentEvent.isFull = false;
         }
+      })
+      .addCase(cancelRsvp.rejected, (state, action) => {
+        state.error = action.payload;
       })
 
       // Attendees
       .addCase(fetchAttendees.fulfilled, (state, action) => {
         state.attendees = action.payload;
+      })
+      .addCase(fetchAttendees.rejected, (state, action) => {
+        state.error = action.payload;
       })
 
       // My events
@@ -302,6 +334,9 @@ const eventSlice = createSlice({
         const updated = action.payload;
         const idx = state.attendees.findIndex((a) => a.id === updated.id);
         if (idx !== -1) state.attendees[idx] = updated;
+      })
+      .addCase(markAttended.rejected, (state, action) => {
+        state.error = action.payload;
       });
   },
 });

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   fetchAllAdmins,
@@ -60,7 +60,7 @@ const ManageAdminsPage = () => {
   const handleResetPassword = async (id) => {
     const result = await dispatch(resetAdminPassword(id));
     if (!result.error) {
-      toast.success(`New password: ${result.payload.newPassword}`, { duration: 10000 });
+      toast.success(result.payload?.message || 'Password reset email sent!');
     }
     setOpenMenuId(null);
   };

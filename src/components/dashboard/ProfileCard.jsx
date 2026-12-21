@@ -1,5 +1,5 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { formatRole, getSafeUrl } from '../../utils/formatters';
 
 const ProfileCard = ({ profile }) => {
   const navigate = useNavigate();
@@ -7,13 +7,21 @@ const ProfileCard = ({ profile }) => {
   if (!profile) return null;
 
   const initials = `${profile.firstName?.[0] || ''}${profile.lastName?.[0] || ''}`;
-  const isAlumni = profile.role === 'ROLE_ALUMNI';
+  const safeAvatar = getSafeUrl(profile.profilePicture);
+  const roleIcon =
+    profile.role === 'ROLE_ALUMNI'
+      ? '🎓'
+      : profile.role === 'ROLE_SUPER_ADMIN'
+      ? '👑'
+      : profile.role === 'ROLE_ADMIN'
+      ? '🧑‍💼'
+      : '📚';
 
   return (
     <div style={styles.card}>
       <div style={styles.avatarWrap}>
-        {profile.profilePicture ? (
-          <img src={profile.profilePicture} alt="Avatar" style={styles.avatarImg} />
+        {safeAvatar ? (
+          <img src={safeAvatar} alt="Avatar" style={styles.avatarImg} />
         ) : (
           <div style={styles.avatar}>{initials}</div>
         )}
@@ -22,7 +30,7 @@ const ProfileCard = ({ profile }) => {
       <h2 style={styles.name}>{profile.fullName}</h2>
 
       <p style={styles.role}>
-        {isAlumni ? '🎓 Alumni' : '📚 Student'}
+        {roleIcon} {formatRole(profile.role)}
       </p>
 
       <p style={styles.meta}>

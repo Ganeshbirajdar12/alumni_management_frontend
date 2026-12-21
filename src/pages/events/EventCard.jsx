@@ -1,9 +1,9 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatCategory } from '../../pages/events/EventsPage';
+import { formatCategory, getSafeUrl } from '../../utils/formatters';
 
 const EventCard = ({ event, featured = false }) => {
   const navigate = useNavigate();
+  const safeCover = getSafeUrl(event.coverImage);
 
   const date = new Date(event.eventDate);
   const formattedDate = date.toLocaleDateString('en-US', {
@@ -36,8 +36,8 @@ const EventCard = ({ event, featured = false }) => {
     >
       {/* Cover image */}
       <div style={styles.imageWrap}>
-        {event.coverImage ? (
-          <img src={event.coverImage} alt={event.title} style={styles.image} />
+        {safeCover ? (
+          <img src={safeCover} alt={event.title} style={styles.image} />
         ) : (
           <div style={styles.imagePlaceholder}>
             <span style={styles.imageIcon}>📅</span>

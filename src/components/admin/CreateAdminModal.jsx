@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { createAdmin, clearError } from '../../store/slices/adminSlice';
 import toast from 'react-hot-toast';

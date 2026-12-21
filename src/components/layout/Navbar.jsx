@@ -1,7 +1,8 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { logout } from '../../store/slices/authSlice';
+import { formatRole } from '../../utils/formatters';
 
 const Navbar = () => {
   const { isAuthenticated, user } = useSelector((state) => state.auth);
@@ -16,7 +17,6 @@ const Navbar = () => {
   const isAdmin = role === 'ROLE_ADMIN' || role === 'ROLE_SUPER_ADMIN';
   const isSuperAdmin = role === 'ROLE_SUPER_ADMIN';
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
@@ -27,19 +27,19 @@ const Navbar = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Close mobile menu on route change
-  useEffect(() => {
+  const closeMenus = () => {
     setShowMobileMenu(false);
     setShowDropdown(false);
-  }, [location.pathname]);
+  };
 
   const handleLogout = () => {
+    closeMenus();
     dispatch(logout());
     navigate('/');
   };
 
   const initials = user?.user
-    ? `${user.user.firstName?.[0] || ''}${user.user.lastName?.[0] || ''}`
+    ? `${user.user.firstName?.[0] || ''}${user.user.lastName?.[0] || ''}`.toUpperCase()
     : '?';
 
   const isActive = (path) =>
@@ -50,77 +50,56 @@ const Navbar = () => {
   return (
     <nav style={styles.nav}>
       <div style={styles.container}>
-        {/* Logo */}
-        <Link to={isAuthenticated ? dashboardPath : '/'} style={styles.logo}>
+        <Link to={isAuthenticated ? dashboardPath : '/'} style={styles.logo} onClick={closeMenus}>
           <div style={styles.logoIcon}>AM</div>
           AlumniHub
         </Link>
 
-        {/* Desktop Links */}
         {isAuthenticated && (
-          <div style={styles.links}>
+          <div className="app-nav-links" style={styles.links}>
             {isAdmin ? (
               <>
-                <NavLink to="/admin/dashboard" isActive={isActive('/admin/dashboard')}>
-                  Dashboard
-                </NavLink>
-                <NavLink to="/admin/promotions" isActive={isActive('/admin/promotions')}>
-                  Promotions
-                </NavLink>
-                <NavLink to="/events" isActive={isActive('/events')}>
-                  Events
-                </NavLink>
-                <NavLink to="/directory" isActive={isActive('/directory')}>
-                  Directory
-                </NavLink>
+                <NavLink to="/admin/dashboard" isActive={isActive('/admin/dashboard')}>Dashboard</NavLink>
+                <NavLink to="/admin/promotions" isActive={isActive('/admin/promotions')}>Promotions</NavLink>
+                <NavLink to="/admin/users" isActive={isActive('/admin/users')}>Users</NavLink>
+                <NavLink to="/events" isActive={isActive('/events')}>Events</NavLink>
+                <NavLink to="/directory" isActive={isActive('/directory')}>Directory</NavLink>
                 {isSuperAdmin && (
                   <>
-                    <NavLink to="/admin/team" isActive={isActive('/admin/team')}>
-                      Admins
-                    </NavLink>
-                    <NavLink to="/admin/audit-logs" isActive={isActive('/admin/audit-logs')}>
-                      Audit Logs
-                    </NavLink>
+                    <NavLink to="/admin/team" isActive={isActive('/admin/team')}>Admins</NavLink>
+                    <NavLink to="/admin/audit-logs" isActive={isActive('/admin/audit-logs')}>Audit Logs</NavLink>
                   </>
                 )}
               </>
             ) : (
               <>
-                <NavLink to="/dashboard" isActive={isActive('/dashboard')}>
-                  Dashboard
-                </NavLink>
-                <NavLink to="/events" isActive={isActive('/events')}>
-                  Events
-                </NavLink>
-                <NavLink to="/my-events" isActive={isActive('/my-events')}>
-                  My Events
-                </NavLink>
-                <NavLink to="/directory" isActive={isActive('/directory')}>
-                  Directory
-                </NavLink>
+                <NavLink to="/dashboard" isActive={isActive('/dashboard')}>Dashboard</NavLink>
+                <NavLink to="/events" isActive={isActive('/events')}>Events</NavLink>
+                <NavLink to="/my-events" isActive={isActive('/my-events')}>My Events</NavLink>
+                <NavLink to="/directory" isActive={isActive('/directory')}>Directory</NavLink>
               </>
             )}
           </div>
         )}
 
-        {/* Right Side */}
         <div style={styles.right}>
           {isAuthenticated ? (
             <>
-              {/* Mobile menu toggle */}
               <button
+                className="app-mobile-toggle"
                 style={styles.mobileToggle}
-                onClick={() => setShowMobileMenu(!showMobileMenu)}
-                aria-label="Menu"
+                onClick={() => setShowMobileMenu((v) => !v)}
+                aria-label="Toggle navigation menu"
+                aria-expanded={showMobileMenu}
               >
-                ☰
+                {showMobileMenu ? '✕' : '☰'}
               </button>
 
-              {/* Avatar Dropdown */}
               <div style={styles.avatarWrapper} ref={dropdownRef}>
                 <button
                   style={styles.avatarBtn}
-                  onClick={() => setShowDropdown(!showDropdown)}
+                  onClick={() => setShowDropdown((v) => !v)}
+                  aria-label="User menu"
                 >
                   <span style={styles.avatar}>{initials}</span>
                   <span style={styles.caret}>▾</span>
@@ -138,50 +117,38 @@ const Navbar = () => {
 
                     <div style={styles.dropdownDivider} />
 
-                    {!isAdmin && (
-                      <>
-                        <DropdownItem
-                          icon="👤"
-                          label="View Profile"
-                          onClick={() => navigate('/profile')}
-                        />
-                        <DropdownItem
-                          icon="✏️"
-                          label="Edit Profile"
-                          onClick={() => navigate('/profile?edit=true')}
-                        />
-                        <DropdownItem
-                          icon="📅"
-                          label="My Events"
-                          onClick={() => navigate('/my-events')}
-                        />
-                        <DropdownItem
-                          icon="🔍"
-                          label="Directory"
-                          onClick={() => navigate('/directory')}
-                        />
-                      </>
-                    )}
-
-                    {isAdmin && (
-                      <>
-                        <DropdownItem
-                          icon="👤"
-                          label="My Profile"
-                          onClick={() => navigate('/profile')}
-                        />
-                        <DropdownItem
-                          icon="📅"
-                          label="Events"
-                          onClick={() => navigate('/events')}
-                        />
-                        <DropdownItem
-                          icon="🔍"
-                          label="Directory"
-                          onClick={() => navigate('/directory')}
-                        />
-                      </>
-                    )}
+                    <DropdownItem
+                      icon="👤"
+                      label="View Profile"
+                      onClick={() => {
+                        closeMenus();
+                        navigate('/profile');
+                      }}
+                    />
+                    <DropdownItem
+                      icon="✏️"
+                      label="Edit Profile"
+                      onClick={() => {
+                        closeMenus();
+                        navigate('/profile?edit=true');
+                      }}
+                    />
+                    <DropdownItem
+                      icon="📅"
+                      label="My Events"
+                      onClick={() => {
+                        closeMenus();
+                        navigate('/my-events');
+                      }}
+                    />
+                    <DropdownItem
+                      icon="🔍"
+                      label="Directory"
+                      onClick={() => {
+                        closeMenus();
+                        navigate('/directory');
+                      }}
+                    />
 
                     <div style={styles.dropdownDivider} />
 
@@ -204,29 +171,30 @@ const Navbar = () => {
         </div>
       </div>
 
-      {/* Mobile Menu */}
       {isAuthenticated && showMobileMenu && (
-        <div style={styles.mobileMenu}>
+        <div className="app-mobile-menu" style={styles.mobileMenu}>
           {isAdmin ? (
             <>
-              <MobileLink to="/admin/dashboard">Dashboard</MobileLink>
-              <MobileLink to="/admin/promotions">Promotions</MobileLink>
-              <MobileLink to="/events">Events</MobileLink>
-              <MobileLink to="/directory">Directory</MobileLink>
+              <MobileLink to="/admin/dashboard" onClick={closeMenus}>Dashboard</MobileLink>
+              <MobileLink to="/admin/promotions" onClick={closeMenus}>Promotions</MobileLink>
+              <MobileLink to="/admin/users" onClick={closeMenus}>Users</MobileLink>
+              <MobileLink to="/events" onClick={closeMenus}>Events</MobileLink>
+              <MobileLink to="/directory" onClick={closeMenus}>Directory</MobileLink>
               {isSuperAdmin && (
                 <>
-                  <MobileLink to="/admin/team">Admins</MobileLink>
-                  <MobileLink to="/admin/audit-logs">Audit Logs</MobileLink>
+                  <MobileLink to="/admin/team" onClick={closeMenus}>Admins</MobileLink>
+                  <MobileLink to="/admin/audit-logs" onClick={closeMenus}>Audit Logs</MobileLink>
                 </>
               )}
+              <MobileLink to="/profile" onClick={closeMenus}>Profile</MobileLink>
             </>
           ) : (
             <>
-              <MobileLink to="/dashboard">Dashboard</MobileLink>
-              <MobileLink to="/events">Events</MobileLink>
-              <MobileLink to="/my-events">My Events</MobileLink>
-              <MobileLink to="/directory">Directory</MobileLink>
-              <MobileLink to="/profile">Profile</MobileLink>
+              <MobileLink to="/dashboard" onClick={closeMenus}>Dashboard</MobileLink>
+              <MobileLink to="/events" onClick={closeMenus}>Events</MobileLink>
+              <MobileLink to="/my-events" onClick={closeMenus}>My Events</MobileLink>
+              <MobileLink to="/directory" onClick={closeMenus}>Directory</MobileLink>
+              <MobileLink to="/profile" onClick={closeMenus}>Profile</MobileLink>
             </>
           )}
         </div>
@@ -235,16 +203,14 @@ const Navbar = () => {
   );
 };
 
-// ==================== SUB-COMPONENTS ====================
-
 const NavLink = ({ to, children, isActive }) => (
   <Link to={to} style={{ ...styles.link, ...(isActive ? styles.linkActive : {}) }}>
     {children}
   </Link>
 );
 
-const MobileLink = ({ to, children }) => (
-  <Link to={to} style={styles.mobileLink}>
+const MobileLink = ({ to, children, onClick }) => (
+  <Link to={to} style={styles.mobileLink} onClick={onClick}>
     {children}
   </Link>
 );
@@ -258,13 +224,6 @@ const DropdownItem = ({ icon, label, onClick, danger }) => (
     <span>{label}</span>
   </button>
 );
-
-const formatRole = (role) => {
-  if (!role) return '';
-  return role.replace('ROLE_', '').replace('_', ' ');
-};
-
-// ==================== STYLES ====================
 
 const styles = {
   nav: {
@@ -306,11 +265,11 @@ const styles = {
     fontWeight: '700',
   },
   links: {
-    display: 'flex',
     gap: '4px',
     alignItems: 'center',
     flex: 1,
     marginLeft: '32px',
+    flexWrap: 'wrap',
   },
   link: {
     color: '#475569',
@@ -327,7 +286,7 @@ const styles = {
   },
   right: {
     display: 'flex',
-    gap: '16px',
+    gap: '12px',
     alignItems: 'center',
     flexShrink: 0,
   },
@@ -408,16 +367,15 @@ const styles = {
   },
   dropdownItemDanger: { color: '#ef4444' },
   mobileToggle: {
-    display: 'none',
     background: 'transparent',
-    border: 'none',
-    fontSize: '22px',
+    border: '1px solid #e2e8f0',
+    borderRadius: '8px',
+    fontSize: '20px',
     cursor: 'pointer',
     color: '#475569',
-    padding: '4px 8px',
+    padding: '4px 10px',
   },
   mobileMenu: {
-    display: 'none',
     padding: '12px 24px',
     background: 'white',
     borderTop: '1px solid #f1f5f9',

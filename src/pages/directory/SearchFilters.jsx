@@ -1,5 +1,3 @@
-import React from 'react';
-
 const SearchFilters = ({ filters, filterOptions, onFilterChange, onReset }) => {
   return (
     <div style={styles.container}>

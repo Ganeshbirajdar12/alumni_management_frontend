@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { login, register, clearError } from '../../store/slices/authSlice';
 import toast from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
   const [mode, setMode] = useState(initialMode);
@@ -18,12 +18,7 @@ const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
 
   const dispatch = useDispatch();
   const { isLoading, error } = useSelector((state) => state.auth);
-
   const navigate = useNavigate();
-   
-  useEffect(() => {
-    setMode(initialMode);
-  }, [initialMode]);
 
   useEffect(() => {
     if (error) {
@@ -36,36 +31,49 @@ const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  
-  if (mode === 'login') {
-    const result = await dispatch(login({
-      email: formData.email,
-      password: formData.password,
-    }));
-    if (!result.error) {
-      toast.success('Welcome back!');
-      onClose();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-      // ⬇️ NEW: Redirect by role
-      const userRole = result.payload?.user?.role;
-      if (userRole === 'ROLE_SUPER_ADMIN' || userRole === 'ROLE_ADMIN') {
-        navigate('/admin/dashboard');
-      } else {
+    if (mode === 'login') {
+      const result = await dispatch(
+        login({
+          email: formData.email.trim(),
+          password: formData.password,
+        })
+      );
+      if (!result.error) {
+        toast.success('Welcome back!');
+        onClose();
+        const userRole = result.payload?.user?.role;
+        if (userRole === 'ROLE_SUPER_ADMIN' || userRole === 'ROLE_ADMIN') {
+          navigate('/admin/dashboard');
+        } else {
+          navigate('/dashboard');
+        }
+      }
+    } else {
+      const payload = {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+        phoneNumber: formData.phoneNumber.trim(),
+      };
+      if (formData.graduationYear.trim()) {
+        payload.graduationYear = formData.graduationYear.trim();
+      }
+      if (formData.department.trim()) {
+        payload.department = formData.department.trim();
+      }
+
+      const result = await dispatch(register(payload));
+      if (!result.error) {
+        toast.success('Account created! Welcome to AlumniHub 🎓');
+        onClose();
         navigate('/dashboard');
       }
     }
-  } else {
-    const result = await dispatch(register(formData));
-    if (!result.error) {
-      toast.success('Account created! Welcome to AlumniHub 🎓');
-      onClose();
-      // Register always creates STUDENT → go to normal dashboard
-      navigate('/dashboard');
-    }
-  }
-};
+  };
 
   const switchMode = (newMode) => {
     setMode(newMode);
@@ -75,8 +83,8 @@ const handleSubmit = async (e) => {
 
   return (
     <div className="auth-modal-overlay" onClick={onClose}>
-      <div className="auth-modal" onClick={(e) => e.stopPropagation()}>
-        <button className="auth-modal-close" onClick={onClose}>✕</button>
+      <div className="auth-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <button className="auth-modal-close" onClick={onClose} aria-label="Close modal">✕</button>
 
         <div className="auth-modal-header">
           <div className="auth-modal-icon">
@@ -113,59 +121,69 @@ const handleSubmit = async (e) => {
               <>
                 <div className="auth-form-row">
                   <div className="auth-form-group">
-                    <label className="auth-form-label">First Name</label>
+                    <label className="auth-form-label" htmlFor="auth-firstName">First Name</label>
                     <input
+                      id="auth-firstName"
                       className="auth-form-input"
                       type="text"
                       name="firstName"
                       value={formData.firstName}
                       onChange={handleChange}
                       placeholder="John"
+                      minLength={2}
                       required
                     />
                   </div>
                   <div className="auth-form-group">
-                    <label className="auth-form-label">Last Name</label>
+                    <label className="auth-form-label" htmlFor="auth-lastName">Last Name</label>
                     <input
+                      id="auth-lastName"
                       className="auth-form-input"
                       type="text"
                       name="lastName"
                       value={formData.lastName}
                       onChange={handleChange}
                       placeholder="Doe"
+                      minLength={2}
                       required
                     />
                   </div>
                 </div>
 
                 <div className="auth-form-group">
-                  <label className="auth-form-label">Phone Number</label>
+                  <label className="auth-form-label" htmlFor="auth-phoneNumber">Phone Number</label>
                   <input
+                    id="auth-phoneNumber"
                     className="auth-form-input"
                     type="tel"
                     name="phoneNumber"
                     value={formData.phoneNumber}
                     onChange={handleChange}
                     placeholder="+919876543210"
+                    pattern="^\+?[1-9]\d{1,14}$"
                     required
                   />
                 </div>
 
                 <div className="auth-form-row">
                   <div className="auth-form-group">
-                    <label className="auth-form-label">Expected Graduation Year</label>
+                    <label className="auth-form-label" htmlFor="auth-graduationYear">Graduation Year (optional)</label>
                     <input
+                      id="auth-graduationYear"
                       className="auth-form-input"
                       type="text"
                       name="graduationYear"
                       value={formData.graduationYear}
                       onChange={handleChange}
                       placeholder="2025"
+                      pattern="\d{4}"
+                      maxLength={4}
                     />
                   </div>
                   <div className="auth-form-group">
-                    <label className="auth-form-label">Department</label>
+                    <label className="auth-form-label" htmlFor="auth-department">Department (optional)</label>
                     <input
+                      id="auth-department"
                       className="auth-form-input"
                       type="text"
                       name="department"
@@ -176,7 +194,6 @@ const handleSubmit = async (e) => {
                   </div>
                 </div>
 
-                {/* Info banner about student role */}
                 <div style={{
                   padding: '12px 14px',
                   background: '#eef2ff',
@@ -192,15 +209,16 @@ const handleSubmit = async (e) => {
                   <div>
                     <strong>Student Account</strong><br />
                     You'll be registered as a <strong>Student</strong>. Once you graduate,
-                    your account will be upgraded to <strong>Alumni</strong> status.
+                    request promotion from your dashboard to unlock Alumni features.
                   </div>
                 </div>
               </>
             )}
 
             <div className="auth-form-group">
-              <label className="auth-form-label">Email Address</label>
+              <label className="auth-form-label" htmlFor="auth-email">Email Address</label>
               <input
+                id="auth-email"
                 className="auth-form-input"
                 type="email"
                 name="email"
@@ -212,17 +230,36 @@ const handleSubmit = async (e) => {
             </div>
 
             <div className="auth-form-group">
-              <label className="auth-form-label">Password</label>
+              <label className="auth-form-label" htmlFor="auth-password">Password</label>
               <input
+                id="auth-password"
                 className="auth-form-input"
                 type="password"
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
-                placeholder={mode === 'register' ? 'Min 8 chars with uppercase, number & symbol' : 'Enter your password'}
+                placeholder={mode === 'register' ? 'Min 8 chars, upper, lower, number, symbol' : 'Enter your password'}
+                minLength={mode === 'register' ? 8 : undefined}
                 required
               />
+              {mode === 'register' && (
+                <span style={{ fontSize: '11px', color: '#64748b' }}>
+                  Use 8+ chars with uppercase, lowercase, a digit, and a symbol (@#$%^&+=!*).
+                </span>
+              )}
             </div>
+
+            {mode === 'login' && (
+              <div style={{ textAlign: 'right', marginTop: '-8px' }}>
+                <Link
+                  to="/forgot-password"
+                  onClick={onClose}
+                  style={{ fontSize: '13px', color: '#4f46e5', fontWeight: '600', textDecoration: 'none' }}
+                >
+                  Forgot password?
+                </Link>
+              </div>
+            )}
 
             <button
               type="submit"

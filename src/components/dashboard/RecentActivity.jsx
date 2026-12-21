@@ -1,6 +1,4 @@
-import React from 'react';
-
-const RecentActivity = ({ profile }) => {
+const RecentActivity = () => {
   // Placeholder activity data (Q2: Option A)
   const activities = [
     {

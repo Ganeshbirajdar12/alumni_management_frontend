@@ -1,15 +1,16 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
+import { getSafeUrl } from '../../utils/formatters';
 
 const AlumniCard = ({ alumni }) => {
   const initials = alumni.fullName?.split(' ').map((n) => n[0]).join('').toUpperCase() || '?';
+  const safeAvatar = getSafeUrl(alumni.profilePicture);
 
   return (
     <Link to={`/directory/${alumni.id}`} style={styles.cardLink}>
       <div style={styles.card}>
         <div style={styles.header}>
-          {alumni.profilePicture ? (
-            <img src={alumni.profilePicture} alt={alumni.fullName} style={styles.avatar} />
+          {safeAvatar ? (
+            <img src={safeAvatar} alt={alumni.fullName} style={styles.avatar} />
           ) : (
             <div style={styles.avatarPlaceholder}>{initials}</div>
           )}

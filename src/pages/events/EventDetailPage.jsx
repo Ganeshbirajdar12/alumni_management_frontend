@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 import BackButton from '../../components/common/BackButton';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import api from '../../api/axios';
 import {
   fetchEventById,
   fetchAttendees,
@@ -10,7 +12,7 @@ import {
   deleteEvent,
   clearError,
 } from '../../store/slices/eventSlice';
-import { formatCategory } from './EventsPage';
+import { formatCategory, getSafeUrl } from '../../utils/formatters';
 import toast from 'react-hot-toast';
 
 const EventDetailPage = () => {
@@ -45,8 +47,16 @@ const EventDetailPage = () => {
     if (!result.error) {
       toast.success("You're going! 🎉");
       dispatch(fetchEventById(id));
-    } else {
-      toast.error(result.payload);
+    }
+  };
+
+  const handleToggleFeatured = async () => {
+    try {
+      await api.post(`/events/${id}/feature`);
+      toast.success(currentEvent?.isFeatured ? 'Removed from featured' : 'Marked as featured ⭐');
+      dispatch(fetchEventById(id));
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update featured status');
     }
   };
 
@@ -77,11 +87,22 @@ const EventDetailPage = () => {
     setShowAttendees(!showAttendees);
   };
 
-  if (isLoading || !currentEvent) {
-    return <div style={styles.loading}>Loading event...</div>;
+  if (isLoading) {
+    return <LoadingSpinner message="Loading event..." />;
+  }
+
+  if (!currentEvent) {
+    return (
+      <div style={styles.loading}>
+        <p>Event not found or could not be loaded.</p>
+        <BackButton to="/events" label="Back to Events" />
+      </div>
+    );
   }
 
   const e = currentEvent;
+  const safeCover = getSafeUrl(e.coverImage);
+  const safeMeetingLink = getSafeUrl(e.meetingLink);
   const date = new Date(e.eventDate);
   const endDate = e.endDate ? new Date(e.endDate) : null;
 
@@ -95,8 +116,8 @@ const EventDetailPage = () => {
       {/* Hero */}
       <div style={styles.hero}>
         
-        {e.coverImage ? (
-          <img src={e.coverImage} alt={e.title} style={styles.heroImage} />
+        {safeCover ? (
+          <img src={safeCover} alt={e.title} style={styles.heroImage} />
         ) : (
           <div style={styles.heroPlaceholder}>
             <span style={{ fontSize: '64px' }}>📅</span>
@@ -108,7 +129,7 @@ const EventDetailPage = () => {
         </div>
       </div>
 
-      <div style={styles.content}>
+      <div className="detail-grid-sidebar" style={styles.content}>
         <div style={styles.main}>
           <h1 style={styles.title}>{e.title}</h1>
 
@@ -132,9 +153,9 @@ const EventDetailPage = () => {
                 <div style={styles.metaValue}>
                   {e.isOnline ? 'Virtual' : e.location || 'TBD'}
                 </div>
-                {e.isOnline && e.meetingLink && (e.userRegistered || canManage) && (
+                {e.isOnline && safeMeetingLink && (e.userRegistered || canManage) && (
                   <a
-                    href={e.meetingLink}
+                    href={safeMeetingLink}
                     target="_blank"
                     rel="noopener noreferrer"
                     style={styles.meetingLink}
@@ -182,7 +203,7 @@ const EventDetailPage = () => {
           <div style={styles.section}>
             <div style={styles.attendeesHeader}>
               <h3 style={styles.sectionTitle}>Attendees ({e.registeredCount})</h3>
-              {(e.userRegistered || canManage) && e.registeredCount > 0 && (
+              {(e.userRegistered || canManage) && (
                 <button style={styles.linkBtn} onClick={handleShowAttendees}>
                   {showAttendees ? 'Hide' : 'Show list'}
                 </button>
@@ -276,6 +297,11 @@ const EventDetailPage = () => {
                 >
                   ✅ Manage Attendance
                 </button>
+                {isAdmin && (
+                  <button style={styles.manageBtn} onClick={handleToggleFeatured}>
+                    {e.isFeatured ? '☆ Remove Featured' : '⭐ Feature Event'}
+                  </button>
+                )}
                 <button
                   style={{ ...styles.manageBtn, ...styles.dangerBtn }}
                   onClick={handleDelete}

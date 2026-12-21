@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { fetchMyOrganized, fetchMyRsvps } from '../../store/slices/eventSlice';
@@ -10,17 +10,17 @@ const MyEventsPage = () => {
   const { myOrganized, myRsvps, isLoading } = useSelector((state) => state.event);
   const { user } = useSelector((state) => state.auth);
 
-  const [tab, setTab] = useState('organized');
-
   const canCreate =
     user?.user?.role === 'ROLE_ALUMNI' ||
     user?.user?.role === 'ROLE_ADMIN' ||
     user?.user?.role === 'ROLE_SUPER_ADMIN';
 
+  const [tab, setTab] = useState(canCreate ? 'organized' : 'rsvps');
+
   useEffect(() => {
-    dispatch(fetchMyOrganized());
+    if (canCreate) dispatch(fetchMyOrganized());
     dispatch(fetchMyRsvps());
-  }, [dispatch]);
+  }, [dispatch, canCreate]);
 
   const list = tab === 'organized' ? myOrganized : myRsvps;
 
@@ -40,12 +40,14 @@ const MyEventsPage = () => {
 
       {/* Tabs */}
       <div style={styles.tabs}>
-        <button
-          style={{ ...styles.tab, ...(tab === 'organized' ? styles.tabActive : {}) }}
-          onClick={() => setTab('organized')}
-        >
-          🎯 Organized ({myOrganized.length})
-        </button>
+        {canCreate && (
+          <button
+            style={{ ...styles.tab, ...(tab === 'organized' ? styles.tabActive : {}) }}
+            onClick={() => setTab('organized')}
+          >
+            🎯 Organized ({myOrganized.length})
+          </button>
+        )}
         <button
           style={{ ...styles.tab, ...(tab === 'rsvps' ? styles.tabActive : {}) }}
           onClick={() => setTab('rsvps')}

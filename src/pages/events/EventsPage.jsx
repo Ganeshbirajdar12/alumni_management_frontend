@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -6,11 +6,11 @@ import {
   fetchFeaturedEvents,
   updateFilters,
   resetFilters,
+  clearError,
 } from '../../store/slices/eventSlice';
+import { EVENT_CATEGORIES, formatCategory } from '../../utils/formatters';
 import EventCard from './EventCard';
 import toast from 'react-hot-toast';
-
-const CATEGORIES = ['REUNION', 'WEBINAR', 'WORKSHOP', 'NETWORKING', 'CONFERENCE', 'SOCIAL', 'OTHER'];
 
 const EventsPage = () => {
   const dispatch = useDispatch();
@@ -35,8 +35,11 @@ const EventsPage = () => {
   }, [dispatch, filters]);
 
   useEffect(() => {
-    if (error) toast.error(error);
-  }, [error]);
+    if (error) {
+      toast.error(error);
+      dispatch(clearError());
+    }
+  }, [error, dispatch]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -106,7 +109,7 @@ const EventsPage = () => {
             style={styles.select}
           >
             <option value="">All Categories</option>
-            {CATEGORIES.map((c) => (
+            {EVENT_CATEGORIES.map((c) => (
               <option key={c} value={c}>{formatCategory(c)}</option>
             ))}
           </select>
@@ -189,9 +192,6 @@ const EventsPage = () => {
     </div>
   );
 };
-
-export const formatCategory = (cat) =>
-  cat ? cat.charAt(0) + cat.slice(1).toLowerCase() : '';
 
 const styles = {
   container: { maxWidth: '1200px', margin: '40px auto', padding: '0 24px' },

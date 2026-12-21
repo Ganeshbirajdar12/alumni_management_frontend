@@ -37,6 +37,30 @@ export const updateProfile = createAsyncThunk(
   }
 );
 
+export const updateProfilePicture = createAsyncThunk(
+  'profile/updatePicture',
+  async (profilePicture, { rejectWithValue }) => {
+    try {
+      const response = await api.put('/profile/picture', { profilePicture });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to update profile picture');
+    }
+  }
+);
+
+export const deleteProfilePicture = createAsyncThunk(
+  'profile/deletePicture',
+  async (_, { rejectWithValue }) => {
+    try {
+      await api.delete('/profile/picture');
+      return null;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to delete profile picture');
+    }
+  }
+);
+
 // ==================== PROMOTION ACTIONS ====================
 
 export const fetchPromotionStatus = createAsyncThunk(
@@ -59,6 +83,18 @@ export const requestPromotionOtp = createAsyncThunk(
       return response.data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to send OTP');
+    }
+  }
+);
+
+export const resendPromotionOtp = createAsyncThunk(
+  'profile/resendPromotionOtp',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await api.post('/promotion/resend-otp');
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to resend OTP');
     }
   }
 );
@@ -115,6 +151,20 @@ const profileSlice = createSlice({
         state.error = action.payload;
       })
 
+      // Profile picture
+      .addCase(updateProfilePicture.fulfilled, (state, action) => {
+        state.profile = action.payload;
+      })
+      .addCase(updateProfilePicture.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+      .addCase(deleteProfilePicture.fulfilled, (state) => {
+        if (state.profile) state.profile.profilePicture = null;
+      })
+      .addCase(deleteProfilePicture.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+
       // Fetch Promotion Status
       .addCase(fetchPromotionStatus.fulfilled, (state, action) => {
         state.promotionStatus = action.payload;
@@ -129,6 +179,19 @@ const profileSlice = createSlice({
         state.isRequestingOtp = false;
       })
       .addCase(requestPromotionOtp.rejected, (state, action) => {
+        state.isRequestingOtp = false;
+        state.error = action.payload;
+      })
+
+      // Resend OTP
+      .addCase(resendPromotionOtp.pending, (state) => {
+        state.isRequestingOtp = true;
+        state.error = null;
+      })
+      .addCase(resendPromotionOtp.fulfilled, (state) => {
+        state.isRequestingOtp = false;
+      })
+      .addCase(resendPromotionOtp.rejected, (state, action) => {
         state.isRequestingOtp = false;
         state.error = action.payload;
       })

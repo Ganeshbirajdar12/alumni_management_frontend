@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   fetchPendingPromotions,
   approvePromotion,
   rejectPromotion,
+  clearError,
 } from '../store/slices/adminSlice';
 import toast from 'react-hot-toast';
 
@@ -18,8 +19,11 @@ const AdminPromotionsPage = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    if (error) toast.error(error);
-  }, [error]);
+    if (error) {
+      toast.error(error);
+      dispatch(clearError());
+    }
+  }, [error, dispatch]);
 
   const handleApprove = async (id) => {
     const result = await dispatch(approvePromotion({ id, remarks: 'Approved' }));

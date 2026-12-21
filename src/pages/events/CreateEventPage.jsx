@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { createEvent, clearError } from '../../store/slices/eventSlice';
+import { EVENT_CATEGORIES, formatCategory } from '../../utils/formatters';
+import BackButton from '../../components/common/BackButton';
 import toast from 'react-hot-toast';
-
-const CATEGORIES = ['REUNION', 'WEBINAR', 'WORKSHOP', 'NETWORKING', 'CONFERENCE', 'SOCIAL', 'OTHER'];
 
 const CreateEventPage = () => {
   const dispatch = useDispatch();
@@ -112,9 +112,9 @@ const CreateEventPage = () => {
               onChange={handleChange}
               style={styles.select}
             >
-              {CATEGORIES.map((c) => (
+              {EVENT_CATEGORIES.map((c) => (
                 <option key={c} value={c}>
-                  {c.charAt(0) + c.slice(1).toLowerCase()}
+                  {formatCategory(c)}
                 </option>
               ))}
             </select>

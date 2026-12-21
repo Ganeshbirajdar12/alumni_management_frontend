@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   searchAlumni,
   fetchFilterOptions,
   updateFilters,
   resetFilters,
+  clearError,
 } from '../../store/slices/directorySlice';
 import AlumniCard from './AlumniCard';
 import SearchFilters from './SearchFilters';
@@ -28,8 +29,11 @@ const DirectoryPage = () => {
   }, [dispatch, filters]);
 
   useEffect(() => {
-    if (error) toast.error(error);
-  }, [error]);
+    if (error) {
+      toast.error(error);
+      dispatch(clearError());
+    }
+  }, [error, dispatch]);
 
   const handleSearch = (e) => {
     e.preventDefault();

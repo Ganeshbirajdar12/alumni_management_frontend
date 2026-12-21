@@ -2,18 +2,81 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../api/axios';
 
 const initialState = {
-  // Pending promotions (existing)
+  // Pending promotions
   pendingPromotions: [],
-  
-  // Admin management (new)
+
+  // Stats & Users management
+  stats: null,
+  users: [],
+  usersPagination: {
+    page: 0,
+    size: 20,
+    totalElements: 0,
+    totalPages: 0,
+  },
+
+  // Admin management
   admins: [],
   auditLogs: [],
-  
+
   // Loading states
   isLoading: false,
   isCreating: false,
   error: null,
 };
+
+// ==================== STATS & USERS ====================
+
+export const fetchAdminStats = createAsyncThunk(
+  'admin/fetchStats',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await api.get('/admin/stats');
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to fetch stats');
+    }
+  }
+);
+
+export const fetchAdminUsers = createAsyncThunk(
+  'admin/fetchUsers',
+  async ({ page = 0, size = 20, search = '', role = '' } = {}, { rejectWithValue }) => {
+    try {
+      const params = new URLSearchParams({ page, size });
+      if (search) params.append('search', search);
+      if (role) params.append('role', role);
+      const response = await api.get(`/admin/users?${params.toString()}`);
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to fetch users');
+    }
+  }
+);
+
+export const deactivateUser = createAsyncThunk(
+  'admin/deactivateUser',
+  async (userId, { rejectWithValue }) => {
+    try {
+      await api.put(`/admin/users/${userId}/deactivate`);
+      return userId;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to deactivate user');
+    }
+  }
+);
+
+export const activateUser = createAsyncThunk(
+  'admin/activateUser',
+  async (userId, { rejectWithValue }) => {
+    try {
+      await api.put(`/admin/users/${userId}/activate`);
+      return userId;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to activate user');
+    }
+  }
+);
 
 // ==================== PROMOTIONS ====================
 
@@ -120,7 +183,7 @@ export const resetAdminPassword = createAsyncThunk(
   async (adminId, { rejectWithValue }) => {
     try {
       const response = await api.post(`/super-admin/admins/${adminId}/reset-password`);
-      return { adminId, newPassword: response.data.newPassword };
+      return { adminId, message: response.data.message };
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to reset password');
     }
@@ -153,6 +216,48 @@ const adminSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      // Stats
+      .addCase(fetchAdminStats.fulfilled, (state, action) => {
+        state.stats = action.payload;
+      })
+      .addCase(fetchAdminStats.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+
+      // Users
+      .addCase(fetchAdminUsers.pending, (state) => {
+        state.isLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchAdminUsers.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.users = action.payload.content || [];
+        state.usersPagination = {
+          page: action.payload.page,
+          size: action.payload.size,
+          totalElements: action.payload.totalElements,
+          totalPages: action.payload.totalPages,
+        };
+      })
+      .addCase(fetchAdminUsers.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.payload;
+      })
+      .addCase(deactivateUser.fulfilled, (state, action) => {
+        const u = state.users.find((x) => x.id === action.payload);
+        if (u) u.isActive = false;
+      })
+      .addCase(deactivateUser.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+      .addCase(activateUser.fulfilled, (state, action) => {
+        const u = state.users.find((x) => x.id === action.payload);
+        if (u) u.isActive = true;
+      })
+      .addCase(activateUser.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+
       // Promotions
       .addCase(fetchPendingPromotions.pending, (state) => {
         state.isLoading = true;
@@ -171,15 +276,22 @@ const adminSlice = createSlice({
           (p) => p.id !== action.payload.id
         );
       })
+      .addCase(approvePromotion.rejected, (state, action) => {
+        state.error = action.payload;
+      })
       .addCase(rejectPromotion.fulfilled, (state, action) => {
         state.pendingPromotions = state.pendingPromotions.filter(
           (p) => p.id !== action.payload.id
         );
       })
+      .addCase(rejectPromotion.rejected, (state, action) => {
+        state.error = action.payload;
+      })
 
       // Admin list
       .addCase(fetchAllAdmins.pending, (state) => {
         state.isLoading = true;
+        state.error = null;
       })
       .addCase(fetchAllAdmins.fulfilled, (state, action) => {
         state.isLoading = false;
@@ -193,6 +305,7 @@ const adminSlice = createSlice({
       // Create admin
       .addCase(createAdmin.pending, (state) => {
         state.isCreating = true;
+        state.error = null;
       })
       .addCase(createAdmin.fulfilled, (state, action) => {
         state.isCreating = false;
@@ -203,22 +316,37 @@ const adminSlice = createSlice({
         state.error = action.payload;
       })
 
-      // Deactivate / Activate / Delete
+      // Deactivate / Activate / Delete / Reset
       .addCase(deactivateAdmin.fulfilled, (state, action) => {
         const admin = state.admins.find((a) => a.id === action.payload);
         if (admin) admin.isActive = false;
+      })
+      .addCase(deactivateAdmin.rejected, (state, action) => {
+        state.error = action.payload;
       })
       .addCase(activateAdmin.fulfilled, (state, action) => {
         const admin = state.admins.find((a) => a.id === action.payload);
         if (admin) admin.isActive = true;
       })
+      .addCase(activateAdmin.rejected, (state, action) => {
+        state.error = action.payload;
+      })
       .addCase(deleteAdmin.fulfilled, (state, action) => {
         state.admins = state.admins.filter((a) => a.id !== action.payload);
+      })
+      .addCase(deleteAdmin.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+      .addCase(resetAdminPassword.rejected, (state, action) => {
+        state.error = action.payload;
       })
 
       // Audit logs
       .addCase(fetchAuditLogs.fulfilled, (state, action) => {
         state.auditLogs = action.payload;
+      })
+      .addCase(fetchAuditLogs.rejected, (state, action) => {
+        state.error = action.payload;
       });
   },
 });

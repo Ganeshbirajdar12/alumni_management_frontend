@@ -1,24 +1,64 @@
-import React, { useState } from 'react';
-import { useSelector } from 'react-redux';
+import { useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { fetchPromotionStatus } from '../../store/slices/profileSlice';
 import PromotionModal from '../profile/PromotionModal';
 
 const PromotionCard = ({ profile, promotionStatus }) => {
   const [showModal, setShowModal] = useState(false);
+  const dispatch = useDispatch();
 
   if (!profile) return null;
 
-  const isAlumni = profile.role === 'ROLE_ALUMNI';
+  const role = profile.role;
+  const isAlumni = role === 'ROLE_ALUMNI';
+  const isStudent = role === 'ROLE_STUDENT';
 
-  // Already alumni
   if (isAlumni) {
     return (
       <div style={{ ...styles.card, ...styles.alumniCard }}>
         <div style={styles.icon}>✅</div>
         <h3 style={styles.title}>You're an Alumni!</h3>
         <p style={styles.text}>
-          Enjoy full access to work info, job posting, mentorship, and more.
+          Enjoy full access to work info, event creation, and the alumni directory.
         </p>
       </div>
+    );
+  }
+
+  if (!isStudent) {
+    return (
+      <div style={{ ...styles.card, ...styles.alumniCard }}>
+        <div style={styles.icon}>🛡️</div>
+        <h3 style={styles.title}>Account Status Active</h3>
+        <p style={styles.text}>
+          Your account has elevated access. Use the Admin Dashboard to manage promotions, users, and events.
+        </p>
+      </div>
+    );
+  }
+
+  if (promotionStatus?.status === 'PENDING_OTP') {
+    return (
+      <>
+        <div style={{ ...styles.card, ...styles.pendingCard }}>
+          <div style={styles.icon}>📧</div>
+          <h3 style={styles.title}>OTP Verification Pending</h3>
+          <p style={styles.text}>
+            We sent a 6-digit verification code to your email. Enter it to complete your request.
+          </p>
+          <button style={styles.ctaBtn} onClick={() => setShowModal(true)}>
+            Verify OTP
+          </button>
+        </div>
+
+        {showModal && (
+          <PromotionModal
+            initialStep={2}
+            onClose={() => setShowModal(false)}
+            onSuccess={() => dispatch(fetchPromotionStatus())}
+          />
+        )}
+      </>
     );
   }
 
@@ -75,7 +115,11 @@ const PromotionCard = ({ profile, promotionStatus }) => {
       </div>
 
       {showModal && (
-        <PromotionModal onClose={() => setShowModal(false)} />
+        <PromotionModal
+          initialStep={1}
+          onClose={() => setShowModal(false)}
+          onSuccess={() => dispatch(fetchPromotionStatus())}
+        />
       )}
     </>
   );

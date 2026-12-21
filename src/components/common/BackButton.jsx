@@ -1,5 +1,4 @@
-import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 /**
  * Reusable Back Button
@@ -11,7 +10,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
  */
 const BackButton = ({ to, label = 'Back', variant = 'ghost' }) => {
   const navigate = useNavigate();
-  const location = useLocation();
 
   const handleClick = () => {
     if (to) {

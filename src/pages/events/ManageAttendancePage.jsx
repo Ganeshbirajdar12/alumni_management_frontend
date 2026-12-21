@@ -1,14 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
-import { fetchEventById, fetchAttendees, markAttended } from '../../store/slices/eventSlice';
+import { fetchEventById, fetchAttendees, markAttended, clearError } from '../../store/slices/eventSlice';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
 import toast from 'react-hot-toast';
 
 const ManageAttendancePage = () => {
   const { id } = useParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { currentEvent, attendees, isLoading } = useSelector((state) => state.event);
+  const { currentEvent, attendees, isLoading, error } = useSelector((state) => state.event);
   const { user } = useSelector((state) => state.auth);
 
   const [filter, setFilter] = useState('ALL');
@@ -19,22 +20,30 @@ const ManageAttendancePage = () => {
 
   useEffect(() => {
     dispatch(fetchEventById(id));
-    dispatch(fetchAttendees(id));
   }, [dispatch, id]);
 
   useEffect(() => {
-    if (currentEvent && !canManage) {
-      toast.error('You do not have permission');
-      navigate(`/events/${id}`);
+    if (currentEvent && currentEvent.id === parseInt(id, 10)) {
+      if (!canManage) {
+        toast.error('You do not have permission');
+        navigate(`/events/${id}`);
+      } else {
+        dispatch(fetchAttendees(id));
+      }
     }
-  }, [currentEvent, canManage, navigate, id]);
+  }, [currentEvent, canManage, dispatch, navigate, id]);
+
+  useEffect(() => {
+    if (error) {
+      toast.error(error);
+      dispatch(clearError());
+    }
+  }, [error, dispatch]);
 
   const handleMarkAttended = async (userId) => {
     const result = await dispatch(markAttended({ eventId: id, userId }));
     if (!result.error) {
       toast.success('Marked as attended ✅');
-    } else {
-      toast.error(result.payload);
     }
   };
 
@@ -46,8 +55,17 @@ const ManageAttendancePage = () => {
     ATTENDED: attendees.filter((a) => a.status === 'ATTENDED').length,
   };
 
-  if (isLoading || !currentEvent) {
-    return <div style={styles.loading}>Loading...</div>;
+  if (isLoading) {
+    return <LoadingSpinner message="Loading attendance..." />;
+  }
+
+  if (!currentEvent) {
+    return (
+      <div style={styles.loading}>
+        <p>Could not load event.</p>
+        <button style={styles.backBtn} onClick={() => navigate('/events')}>← Back to Events</button>
+      </div>
+    );
   }
 
   return (

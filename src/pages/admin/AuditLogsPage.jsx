@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { fetchAuditLogs } from '../../store/slices/adminSlice';
@@ -91,6 +91,9 @@ const getActionIcon = (action) => {
     PASSWORD_RESET_BY_ADMIN: '🔑',
     USER_DEACTIVATED: '🚫',
     USER_ACTIVATED: '✅',
+    EVENT_CREATED: '📅',
+    EVENT_UPDATED: '📝',
+    EVENT_DELETED: '🗑️',
     PASSWORD_CHANGED: '🔐',
     SUPER_ADMIN_CREATED: '👑',
   };
@@ -98,6 +101,7 @@ const getActionIcon = (action) => {
 };
 
 const formatAction = (action) => {
+  if (!action) return 'Unknown Action';
   return action
     .split('_')
     .map((w) => w.charAt(0) + w.slice(1).toLowerCase())
@@ -215,7 +219,6 @@ const styles = {
     flexWrap: 'wrap',
   },
   logAction: {
-    fontSize: '14px',
     fontWeight: '700',
     color: '#4f46e5',
     textTransform: 'uppercase',

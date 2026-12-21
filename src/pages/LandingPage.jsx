@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import AuthModal from '../components/auth/AuthModal';
@@ -9,13 +9,18 @@ const LandingPage = () => {
   const [authMode, setAuthMode] = useState('login');
   const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
-  const { isAuthenticated } = useSelector((state) => state.auth);
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/dashboard');
+      const role = user?.user?.role;
+      navigate(
+        role === 'ROLE_SUPER_ADMIN' || role === 'ROLE_ADMIN'
+          ? '/admin/dashboard'
+          : '/dashboard'
+      );
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, user, navigate]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -418,7 +423,7 @@ const LandingPage = () => {
           </div>
 
           <div className="footer-bottom">
-            <p>© 2024 AlumniHub. All rights reserved.</p>
+            <p>© 2026 AlumniHub. All rights reserved.</p>
             <p>Made with ❤️ for the alumni community</p>
           </div>
         </div>
@@ -427,6 +432,7 @@ const LandingPage = () => {
       {/* Auth Modal */}
       {showAuthModal && (
         <AuthModal
+          key={authMode}
           mode={authMode}
           onClose={() => setShowAuthModal(false)}
           onSwitchMode={setAuthMode}

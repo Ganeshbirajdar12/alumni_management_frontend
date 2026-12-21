@@ -1,20 +1,21 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { logout } from '../../store/slices/authSlice';
-import { fetchPendingPromotions } from '../../store/slices/adminSlice';
+import { fetchPendingPromotions, fetchAdminStats } from '../../store/slices/adminSlice';
 import toast from 'react-hot-toast';
 
 const AdminDashboard = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
-  const { pendingPromotions } = useSelector((state) => state.admin);
+  const { pendingPromotions, stats } = useSelector((state) => state.admin);
 
   const isSuperAdmin = user?.user?.role === 'ROLE_SUPER_ADMIN';
 
   useEffect(() => {
     dispatch(fetchPendingPromotions());
+    dispatch(fetchAdminStats());
   }, [dispatch]);
 
   const handleLogout = () => {
@@ -42,10 +43,10 @@ const AdminDashboard = () => {
 
       {/* Stats */}
       <div style={styles.statsRow}>
-        <StatCard icon="⏳" label="Pending Promotions" value={pendingPromotions.length} />
-        <StatCard icon="👥" label="Total Users" value="—" />
-        <StatCard icon="🎓" label="Alumni" value="—" />
-        <StatCard icon="📅" label="Events" value="—" />
+        <StatCard icon="⏳" label="Pending Promotions" value={stats?.pendingPromotions ?? pendingPromotions.length} />
+        <StatCard icon="👥" label="Total Users" value={stats?.totalUsers ?? '—'} />
+        <StatCard icon="🎓" label="Alumni" value={stats?.totalAlumni ?? '—'} />
+        <StatCard icon="📅" label="Events" value={stats?.totalEvents ?? '—'} />
       </div>
 
       {/* Super Admin Actions */}
@@ -83,6 +84,18 @@ const AdminDashboard = () => {
           title="Manage Users"
           description="View and manage students and alumni"
           onClick={() => navigate('/admin/users')}
+        />
+        <ActionCard
+          icon="📅"
+          title="Manage Events"
+          description="Browse, create, edit, and feature events"
+          onClick={() => navigate('/events')}
+        />
+        <ActionCard
+          icon="🔍"
+          title="Alumni Directory"
+          description="Search and browse verified alumni profiles"
+          onClick={() => navigate('/directory')}
         />
       </div>
     </div>

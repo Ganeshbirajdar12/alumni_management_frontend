@@ -1,11 +1,13 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 
 const QuickActions = () => {
   const navigate = useNavigate();
   const { profile } = useSelector((state) => state.profile);
-  const isAlumni = profile?.role === 'ROLE_ALUMNI';
+  const canCreate =
+    profile?.role === 'ROLE_ALUMNI' ||
+    profile?.role === 'ROLE_ADMIN' ||
+    profile?.role === 'ROLE_SUPER_ADMIN';
 
   const actions = [
     { icon: '📅', label: 'Browse Events', path: '/events' },
@@ -14,7 +16,7 @@ const QuickActions = () => {
     { icon: '✏️', label: 'Edit Profile', path: '/profile?edit=true' },
   ];
 
-  if (isAlumni) {
+  if (canCreate) {
     actions.splice(2, 0, { icon: '➕', label: 'Create Event', path: '/events/create' });
   }
 

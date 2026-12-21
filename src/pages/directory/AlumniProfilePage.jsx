@@ -1,8 +1,10 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { fetchAlumniById, clearCurrentAlumni } from '../../store/slices/directorySlice';
+import { useParams, useNavigate } from 'react-router-dom';
+import { fetchAlumniById, clearCurrentAlumni, clearError } from '../../store/slices/directorySlice';
 import BackButton from '../../components/common/BackButton';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { getSafeUrl } from '../../utils/formatters';
 import toast from 'react-hot-toast';
 
 const AlumniProfilePage = () => {
@@ -19,15 +21,16 @@ const AlumniProfilePage = () => {
   useEffect(() => {
     if (error) {
       toast.error(error);
+      dispatch(clearError());
       navigate('/directory');
     }
-  }, [error, navigate]);
+  }, [error, dispatch, navigate]);
 
   if (isLoading || !currentAlumni) {
     return (
       <div style={styles.container}>
         <BackButton to="/directory" />
-        <div style={styles.loading}>Loading profile...</div>
+        <LoadingSpinner message="Loading profile..." />
       </div>
     );
   }
@@ -35,6 +38,11 @@ const AlumniProfilePage = () => {
   const a = currentAlumni;
   const initials = a.fullName?.split(' ').map((n) => n[0]).join('').toUpperCase() || '?';
   const skills = a.skills ? a.skills.split(',').map((s) => s.trim()).filter(Boolean) : [];
+  const safeAvatar = getSafeUrl(a.profilePicture);
+  const safeLinkedin = getSafeUrl(a.linkedinUrl);
+  const safeGithub = getSafeUrl(a.githubUrl);
+  const safeTwitter = getSafeUrl(a.twitterUrl);
+  const safeWebsite = getSafeUrl(a.personalWebsite);
 
   return (
     <div style={styles.container}>
@@ -43,8 +51,8 @@ const AlumniProfilePage = () => {
       {/* Hero */}
       <div style={styles.hero}>
         <div style={styles.heroContent}>
-          {a.profilePicture ? (
-            <img src={a.profilePicture} alt={a.fullName} style={styles.avatar} />
+          {safeAvatar ? (
+            <img src={safeAvatar} alt={a.fullName} style={styles.avatar} />
           ) : (
             <div style={styles.avatarPlaceholder}>{initials}</div>
           )}
@@ -67,18 +75,18 @@ const AlumniProfilePage = () => {
 
         {/* Action Buttons */}
         <div style={styles.actions}>
-          {a.linkedinUrl && (
-            <a href={a.linkedinUrl} target="_blank" rel="noopener noreferrer" style={styles.primaryBtn}>
+          {safeLinkedin && (
+            <a href={safeLinkedin} target="_blank" rel="noopener noreferrer" style={styles.primaryBtn}>
               💼 LinkedIn
             </a>
           )}
-          {a.githubUrl && (
-            <a href={a.githubUrl} target="_blank" rel="noopener noreferrer" style={styles.secondaryBtn}>
+          {safeGithub && (
+            <a href={safeGithub} target="_blank" rel="noopener noreferrer" style={styles.secondaryBtn}>
               💻 GitHub
             </a>
           )}
-          {a.personalWebsite && (
-            <a href={a.personalWebsite} target="_blank" rel="noopener noreferrer" style={styles.secondaryBtn}>
+          {safeWebsite && (
+            <a href={safeWebsite} target="_blank" rel="noopener noreferrer" style={styles.secondaryBtn}>
               🌐 Website
             </a>
           )}
@@ -86,7 +94,7 @@ const AlumniProfilePage = () => {
       </div>
 
       {/* Content Grid */}
-      <div style={styles.grid}>
+      <div className="detail-grid-sidebar">
         {/* Left Column */}
         <div style={styles.main}>
           {/* About */}
@@ -149,27 +157,27 @@ const AlumniProfilePage = () => {
           )}
 
           {/* Social Links */}
-          {(a.linkedinUrl || a.githubUrl || a.twitterUrl || a.personalWebsite) && (
+          {(safeLinkedin || safeGithub || safeTwitter || safeWebsite) && (
             <div style={styles.card}>
               <h3 style={styles.cardTitle}>🔗 Links</h3>
               <div style={styles.linksList}>
-                {a.linkedinUrl && (
-                  <a href={a.linkedinUrl} target="_blank" rel="noopener noreferrer" style={styles.link}>
+                {safeLinkedin && (
+                  <a href={safeLinkedin} target="_blank" rel="noopener noreferrer" style={styles.link}>
                     💼 LinkedIn
                   </a>
                 )}
-                {a.githubUrl && (
-                  <a href={a.githubUrl} target="_blank" rel="noopener noreferrer" style={styles.link}>
+                {safeGithub && (
+                  <a href={safeGithub} target="_blank" rel="noopener noreferrer" style={styles.link}>
                     💻 GitHub
                   </a>
                 )}
-                {a.twitterUrl && (
-                  <a href={a.twitterUrl} target="_blank" rel="noopener noreferrer" style={styles.link}>
+                {safeTwitter && (
+                  <a href={safeTwitter} target="_blank" rel="noopener noreferrer" style={styles.link}>
                     🐦 Twitter
                   </a>
                 )}
-                {a.personalWebsite && (
-                  <a href={a.personalWebsite} target="_blank" rel="noopener noreferrer" style={styles.link}>
+                {safeWebsite && (
+                  <a href={safeWebsite} target="_blank" rel="noopener noreferrer" style={styles.link}>
                     🌐 Website
                   </a>
                 )}

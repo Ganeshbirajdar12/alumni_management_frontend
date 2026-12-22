@@ -9,6 +9,7 @@ const Login = () => {
     email: '',
     password: '',
   });
+  const [slowNotice, setSlowNotice] = useState(false);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -35,12 +36,19 @@ const Login = () => {
     }
   }, [error, dispatch]);
 
+  useEffect(() => {
+    if (!isLoading) return undefined;
+    const timer = setTimeout(() => setSlowNotice(true), 3000);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setSlowNotice(false);
     dispatch(login({ email: formData.email.trim(), password: formData.password }));
   };
 
@@ -85,6 +93,11 @@ const Login = () => {
           >
             {isLoading ? 'Signing in...' : 'Sign In'}
           </button>
+          {isLoading && slowNotice && (
+            <p style={styles.slowNotice}>
+              Waking up the server — first request can take 30–60 seconds. Please wait...
+            </p>
+          )}
         </form>
         <p style={styles.linkText}>
           Don't have an account? <Link to="/register" style={styles.link}>Register</Link>
@@ -148,6 +161,16 @@ const styles = {
     fontFamily: 'inherit',
   },
   linkText: { textAlign: 'center', marginTop: '20px', fontSize: '14px', color: '#64748b' },
+  slowNotice: {
+    textAlign: 'center',
+    marginTop: '10px',
+    fontSize: '12.5px',
+    color: '#4338ca',
+    backgroundColor: '#eef2ff',
+    border: '1px solid #c7d2fe',
+    borderRadius: '8px',
+    padding: '8px 10px',
+  },
   link: { color: '#4f46e5', textDecoration: 'none', fontWeight: '600' },
 };
 

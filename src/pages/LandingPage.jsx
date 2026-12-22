@@ -28,6 +28,13 @@ const LandingPage = () => {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // Pre-warm backend (e.g., Render free tier) silently while visitor reads the landing page
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
+    const healthUrl = `${apiBase.replace(/\/api\/v1\/?$/, '')}/actuator/health`;
+    fetch(healthUrl, { method: 'GET', mode: 'cors' }).catch(() => {});
+  }, []);
+
   const openAuth = (mode) => {
     setAuthMode(mode);
     setShowAuthModal(true);

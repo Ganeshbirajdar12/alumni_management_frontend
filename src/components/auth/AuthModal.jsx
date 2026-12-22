@@ -8,6 +8,7 @@ import { FiEye, FiEyeOff } from 'react-icons/fi';
 const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
   const [mode, setMode] = useState(initialMode);
   const [showPassword, setShowPassword] = useState(false);
+  const [slowNotice, setSlowNotice] = useState(false);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -29,12 +30,19 @@ const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
     }
   }, [error, dispatch]);
 
+  useEffect(() => {
+    if (!isLoading) return undefined;
+    const timer = setTimeout(() => setSlowNotice(true), 3000);
+    return () => clearTimeout(timer);
+  }, [isLoading]);
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSlowNotice(false);
 
     if (mode === 'login') {
       const result = await dispatch(
@@ -282,6 +290,21 @@ const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
                 ? (mode === 'login' ? 'Signing in...' : 'Creating account...')
                 : (mode === 'login' ? 'Sign In' : 'Create Student Account')}
             </button>
+
+            {isLoading && slowNotice && (
+              <p style={{
+                margin: 0,
+                textAlign: 'center',
+                fontSize: '12.5px',
+                color: '#4338ca',
+                background: '#eef2ff',
+                border: '1px solid #c7d2fe',
+                borderRadius: '8px',
+                padding: '8px 10px',
+              }}>
+                Waking up the server — first request can take 30–60 seconds. Please wait...
+              </p>
+            )}
 
             <div className="auth-form-footer">
               {mode === 'login' ? (

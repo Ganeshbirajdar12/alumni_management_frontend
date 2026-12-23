@@ -1,14 +1,22 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { login, register, clearError } from '../../store/slices/authSlice';
 import toast from 'react-hot-toast';
 import { Link, useNavigate } from 'react-router-dom';
 import { FiEye, FiEyeOff } from 'react-icons/fi';
+import api from '../../api/axios';
+import AlumniLogo from '../common/AlumniLogo';
+import CaptchaField from './CaptchaField';
 
 const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
   const [mode, setMode] = useState(initialMode);
   const [showPassword, setShowPassword] = useState(false);
   const [slowNotice, setSlowNotice] = useState(false);
+  const [captchaId, setCaptchaId] = useState('');
+  const [captchaImage, setCaptchaImage] = useState('');
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [captchaLoading, setCaptchaLoading] = useState(false);
+  const [captchaError, setCaptchaError] = useState('');
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -36,6 +44,44 @@ const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
     return () => clearTimeout(timer);
   }, [isLoading]);
 
+  const loadCaptcha = useCallback(async () => {
+    setCaptchaLoading(true);
+    setCaptchaError('');
+    try {
+      const res = await api.get('/auth/captcha');
+      setCaptchaId(res.data?.captchaId || '');
+      setCaptchaImage(res.data?.imageDataUrl || '');
+      setCaptchaAnswer('');
+    } catch {
+      setCaptchaId('');
+      setCaptchaImage('');
+      setCaptchaError('Could not load CAPTCHA. Click refresh to retry.');
+    } finally {
+      setCaptchaLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (mode !== 'login') return undefined;
+    let active = true;
+    api.get('/auth/captcha')
+      .then((res) => {
+        if (!active) return;
+        setCaptchaId(res.data?.captchaId || '');
+        setCaptchaImage(res.data?.imageDataUrl || '');
+        setCaptchaAnswer('');
+        setCaptchaError('');
+      })
+      .catch(() => {
+        if (!active) return;
+        setCaptchaError('Could not load CAPTCHA. Click refresh to retry.');
+      })
+      .finally(() => {
+        if (active) setCaptchaLoading(false);
+      });
+    return () => { active = false; };
+  }, [mode]);
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
@@ -45,10 +91,17 @@ const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
     setSlowNotice(false);
 
     if (mode === 'login') {
+      if (!captchaId || !captchaAnswer.trim()) {
+        setCaptchaError('Please enter the CAPTCHA code.');
+        return;
+      }
+      setCaptchaError('');
       const result = await dispatch(
         login({
           email: formData.email.trim(),
           password: formData.password,
+          captchaId,
+          captchaAnswer: captchaAnswer.trim(),
         })
       );
       if (!result.error) {
@@ -60,6 +113,8 @@ const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
         } else {
           navigate('/dashboard');
         }
+      } else {
+        loadCaptcha();
       }
     } else {
       const payload = {
@@ -97,8 +152,8 @@ const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
         <button className="auth-modal-close" onClick={onClose} aria-label="Close modal">✕</button>
 
         <div className="auth-modal-header">
-          <div className="auth-modal-icon">
-            {mode === 'login' ? '👋' : '🎓'}
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+            <AlumniLogo size={54} showWordmark={false} />
           </div>
           <h2 className="auth-modal-title">
             {mode === 'login' ? 'Welcome Back' : 'Join AlumniHub'}
@@ -270,21 +325,35 @@ const AuthModal = ({ mode: initialMode, onClose, onSwitchMode }) => {
             </div>
 
             {mode === 'login' && (
-              <div style={{ textAlign: 'right', marginTop: '-8px' }}>
-                <Link
-                  to="/forgot-password"
-                  onClick={onClose}
-                  style={{ fontSize: '13px', color: '#4f46e5', fontWeight: '600', textDecoration: 'none' }}
-                >
-                  Forgot password?
-                </Link>
-              </div>
+              <>
+                <div style={{ textAlign: 'right', marginTop: '-8px' }}>
+                  <Link
+                    to="/forgot-password"
+                    onClick={onClose}
+                    style={{ fontSize: '13px', color: '#4f46e5', fontWeight: '600', textDecoration: 'none' }}
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <CaptchaField
+                  id="auth-modal-captcha"
+                  imageDataUrl={captchaImage}
+                  value={captchaAnswer}
+                  onChange={(val) => {
+                    setCaptchaAnswer(val);
+                    if (captchaError) setCaptchaError('');
+                  }}
+                  onRefresh={loadCaptcha}
+                  isLoading={captchaLoading}
+                  error={captchaError}
+                />
+              </>
             )}
 
             <button
               type="submit"
               className="auth-submit-btn"
-              disabled={isLoading}
+              disabled={isLoading || (mode === 'login' && captchaLoading)}
             >
               {isLoading
                 ? (mode === 'login' ? 'Signing in...' : 'Creating account...')

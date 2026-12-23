@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import AuthModal from '../components/auth/AuthModal';
+import AlumniLogo from '../components/common/AlumniLogo';
 import '../styles/landing.css';
 
 const LandingPage = () => {
@@ -46,8 +47,7 @@ const LandingPage = () => {
       <nav className={`landing-navbar ${scrolled ? 'scrolled' : ''}`}>
         <div className="navbar-container">
           <a href="/" className="navbar-logo">
-            <div className="navbar-logo-icon">AM</div>
-            AlumniHub
+            <AlumniLogo size={36} />
           </a>
           
           <div className="navbar-links">
@@ -381,10 +381,7 @@ const LandingPage = () => {
           <div className="footer-grid">
             <div className="footer-brand">
               <h3>
-                <div className="navbar-logo-icon" style={{ width: 32, height: 32, fontSize: 16 }}>
-                  AM
-                </div>
-                AlumniHub
+                <AlumniLogo size={32} variant="light" />
               </h3>
               <p>
                 Connecting alumni worldwide to foster lifelong relationships, 

@@ -1,8 +1,50 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { jwtDecode } from 'jwt-decode';
 import api from '../../api/axios';
 
-// Get user from localStorage
-const user = JSON.parse(localStorage.getItem('user') || 'null');
+export const SESSION_ACTIVITY_KEY = 'session_last_activity';
+export const SESSION_START_KEY = 'session_started_at';
+
+const isTokenExpired = (token) => {
+  if (!token) return true;
+  try {
+    const decoded = jwtDecode(token);
+    return !decoded?.exp || decoded.exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+};
+
+export const clearSessionStorage = () => {
+  localStorage.removeItem('user');
+  localStorage.removeItem(SESSION_ACTIVITY_KEY);
+  localStorage.removeItem(SESSION_START_KEY);
+};
+
+const loadValidStoredUser = () => {
+  try {
+    const raw = localStorage.getItem('user');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.refreshToken || isTokenExpired(parsed.refreshToken)) {
+      clearSessionStorage();
+      return null;
+    }
+    return parsed;
+  } catch {
+    clearSessionStorage();
+    return null;
+  }
+};
+
+const initSessionTimestamps = () => {
+  const now = String(Date.now());
+  localStorage.setItem(SESSION_START_KEY, now);
+  localStorage.setItem(SESSION_ACTIVITY_KEY, now);
+};
+
+// Get valid user from localStorage (automatically purges expired sessions on load)
+const user = loadValidStoredUser();
 
 const initialState = {
   user: user,
@@ -19,6 +61,7 @@ export const login = createAsyncThunk(
       const response = await api.post('/auth/login', credentials);
       const data = response.data;
       localStorage.setItem('user', JSON.stringify(data));
+      initSessionTimestamps();
       return data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Login failed');
@@ -33,6 +76,7 @@ export const register = createAsyncThunk(
       const response = await api.post('/auth/register', userData);
       const data = response.data;
       localStorage.setItem('user', JSON.stringify(data));
+      initSessionTimestamps();
       return data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Registration failed');
@@ -57,7 +101,7 @@ export const logout = createAsyncThunk(
         error.response?.data?.message || 'Logout request failed'
       );
     } finally {
-      localStorage.removeItem('user');
+      clearSessionStorage();
     }
   }
 );
@@ -183,7 +227,7 @@ const authSlice = createSlice({
         state.user = null;
         state.isAuthenticated = false;
         state.error = null;
-        localStorage.removeItem('user');
+        clearSessionStorage();
       });
   },
 });

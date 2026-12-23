@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import AlumniLogo from '../common/AlumniLogo';
 
 const Footer = () => {
   const year = new Date().getFullYear();
@@ -7,8 +8,7 @@ const Footer = () => {
     <footer style={styles.footer}>
       <div style={styles.container}>
         <div style={styles.brand}>
-          <span style={styles.logoIcon}>AM</span>
-          <span style={styles.logoText}>AlumniHub</span>
+          <AlumniLogo size={28} />
         </div>
 
         <div style={styles.links}>

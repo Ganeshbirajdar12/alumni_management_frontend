@@ -3,6 +3,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { logout } from '../../store/slices/authSlice';
 import { formatRole } from '../../utils/formatters';
+import AlumniLogo from '../common/AlumniLogo';
 
 const Navbar = () => {
   const { isAuthenticated, user } = useSelector((state) => state.auth);
@@ -51,8 +52,7 @@ const Navbar = () => {
     <nav style={styles.nav}>
       <div style={styles.container}>
         <Link to={isAuthenticated ? dashboardPath : '/'} style={styles.logo} onClick={closeMenus}>
-          <div style={styles.logoIcon}>AM</div>
-          AlumniHub
+          <AlumniLogo size={34} />
         </Link>
 
         {isAuthenticated && (

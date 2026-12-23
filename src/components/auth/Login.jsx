@@ -1,15 +1,58 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, Link } from 'react-router-dom';
 import { login, clearError } from '../../store/slices/authSlice';
 import toast from 'react-hot-toast';
+import api from '../../api/axios';
+import AlumniLogo from '../common/AlumniLogo';
+import CaptchaField from './CaptchaField';
 
 const Login = () => {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
   });
+  const [captchaId, setCaptchaId] = useState('');
+  const [captchaImage, setCaptchaImage] = useState('');
+  const [captchaAnswer, setCaptchaAnswer] = useState('');
+  const [captchaLoading, setCaptchaLoading] = useState(true);
+  const [captchaError, setCaptchaError] = useState('');
   const [slowNotice, setSlowNotice] = useState(false);
+
+  const loadCaptcha = useCallback(async () => {
+    setCaptchaLoading(true);
+    setCaptchaError('');
+    try {
+      const res = await api.get('/auth/captcha');
+      setCaptchaId(res.data?.captchaId || '');
+      setCaptchaImage(res.data?.imageDataUrl || '');
+      setCaptchaAnswer('');
+    } catch {
+      setCaptchaId('');
+      setCaptchaImage('');
+      setCaptchaError('Could not load CAPTCHA. Click refresh to retry.');
+    } finally {
+      setCaptchaLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    api.get('/auth/captcha')
+      .then((res) => {
+        if (!active) return;
+        setCaptchaId(res.data?.captchaId || '');
+        setCaptchaImage(res.data?.imageDataUrl || '');
+      })
+      .catch(() => {
+        if (!active) return;
+        setCaptchaError('Could not load CAPTCHA. Click refresh to retry.');
+      })
+      .finally(() => {
+        if (active) setCaptchaLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -46,15 +89,35 @@ const Login = () => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setSlowNotice(false);
-    dispatch(login({ email: formData.email.trim(), password: formData.password }));
+    if (!captchaId || !captchaAnswer.trim()) {
+      setCaptchaError('Please enter the CAPTCHA code.');
+      return;
+    }
+    setCaptchaError('');
+    const result = await dispatch(
+      login({
+        email: formData.email.trim(),
+        password: formData.password,
+        captchaId,
+        captchaAnswer: captchaAnswer.trim(),
+      })
+    );
+    if (result.error) {
+      loadCaptcha();
+    }
   };
 
   return (
     <div style={styles.container}>
       <div style={styles.card}>
+        <div style={styles.logoWrap}>
+          <Link to="/" style={{ textDecoration: 'none' }}>
+            <AlumniLogo size={42} />
+          </Link>
+        </div>
         <h2 style={styles.title}>Sign In to AlumniHub</h2>
         <form onSubmit={handleSubmit}>
           <div style={styles.inputGroup}>
@@ -86,10 +149,22 @@ const Login = () => {
           <div style={styles.forgotWrap}>
             <Link to="/forgot-password" style={styles.link}>Forgot password?</Link>
           </div>
+          <CaptchaField
+            id="login-captcha"
+            imageDataUrl={captchaImage}
+            value={captchaAnswer}
+            onChange={(val) => {
+              setCaptchaAnswer(val);
+              if (captchaError) setCaptchaError('');
+            }}
+            onRefresh={loadCaptcha}
+            isLoading={captchaLoading}
+            error={captchaError}
+          />
           <button
             type="submit"
             style={styles.button}
-            disabled={isLoading}
+            disabled={isLoading || captchaLoading}
           >
             {isLoading ? 'Signing in...' : 'Sign In'}
           </button>
@@ -124,11 +199,17 @@ const styles = {
     width: '100%',
     maxWidth: '420px',
   },
+  logoWrap: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginBottom: '18px',
+  },
   title: {
     textAlign: 'center',
-    marginBottom: '28px',
+    marginBottom: '24px',
     color: '#1e293b',
     fontWeight: '800',
+    fontSize: '22px',
   },
   inputGroup: { marginBottom: '18px' },
   label: {

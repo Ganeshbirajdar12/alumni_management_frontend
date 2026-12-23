@@ -20,6 +20,7 @@ import {
 } from 'react-icons/fi';
 import { register, clearError } from '../../store/slices/authSlice';
 import toast from 'react-hot-toast';
+import AlumniLogo from '../common/AlumniLogo';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^\+?[1-9]\d{1,14}$/;
@@ -154,8 +155,7 @@ const Register = () => {
         {/* Left Brand & Value Panel */}
         <aside className="reg-brand-panel" aria-label="AlumniHub Highlights">
           <Link to="/" className="reg-brand-logo">
-            <span className="reg-brand-mark">AM</span>
-            <span className="reg-brand-name">AlumniHub</span>
+            <AlumniLogo size={40} variant="light" />
           </Link>
 
           <div className="reg-brand-copy">

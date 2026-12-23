@@ -27,6 +27,7 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import ChatWidget from './components/chat/ChatWidget';
+import SessionTimeoutManager from './components/auth/SessionTimeoutManager';
 
 const AppLayout = () => (
   <div className="app-shell">
@@ -43,6 +44,7 @@ function App() {
   return (
     <Provider store={store}>
       <Router>
+        <SessionTimeoutManager />
         <Toaster
           position="top-right"
           toastOptions={{

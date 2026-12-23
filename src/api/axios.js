@@ -48,6 +48,7 @@ const processQueue = (error, token = null) => {
 const AUTH_SKIP_REFRESH_PATHS = [
   '/auth/login',
   '/auth/register',
+  '/auth/captcha',
   '/auth/refresh-token',
   '/auth/forgot-password',
   '/auth/reset-password',
@@ -103,6 +104,8 @@ api.interceptors.response.use(
       } catch (refreshError) {
         processQueue(refreshError, null);
         localStorage.removeItem('user');
+        localStorage.removeItem('session_last_activity');
+        localStorage.removeItem('session_started_at');
         if (window.location.pathname !== '/login') {
           window.location.href = '/login';
         }
